@@ -39,7 +39,7 @@ entities_api.register("base:drop", {
     },
     standard_fields = {
         tsf_pos = {
-            maximum_deviation = 0.1,
+            maximum_deviation = 0.15,
             evaluate_deviation = function(_, cur_val, client_val)
                 if client_val == nil then
                     return 0

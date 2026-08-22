@@ -2,6 +2,8 @@
 local m = _G["$Multiplayer"]
 ---@type neutron.client
 local neu = require(string.format("%s:api/%s/api", m.pack_id, m.api_references.Neutron.latest)).client
+---@type beim.utils
+local beim_utils = require("beim:utils")
 ---@type beim.client.messages
 local msgs = require("beim:messages")
 local base_util = require("base:util")
@@ -36,6 +38,11 @@ end
 
 ---@param data table
 local function drop_pick_up(data)
+    local suid = data.server_drop_uid
+    local pentity = beim_utils.get_entity(predict_repo.get_by_suid(suid).puid)
+    if pentity then
+        pentity:despawn()
+    end
     local dropitem = neu.bson.deserialize(data.dropitem)
     local entity = entities.spawn("base:drop", data.pos, {
         base__drop = dropitem
@@ -65,18 +72,19 @@ local function drop_from_slot(pid, invid, slot, mode, dir_shift)
 end
 
 ---@param data table
-local function drop_stop(data)
-    local server_uid = data.server_drop_uid
-    local client_uid = sync_mapping.get_client_uid(drop_def_name, server_uid)
-    if not client_uid then
+local function drop_stop_xz(data)
+    local suid = data.server_drop_uid
+    local pentity = beim_utils.get_entity(predict_repo.get_by_suid(suid).puid)
+    if not pentity then
         return
     end
-    local entity = entities.get(client_uid)
-    if not entity then
-        return
+    local tsf = pentity.transform
+    local pos = tsf:get_pos()
+    if vec2.distance({ pos[1], pos[3] }, data.pos) > 0.5 then
+        pos[1] = data.pos[1]
+        pos[3] = data.pos[2]
+        pentity.transform:set_pos(pos)
     end
-    entity.transform:set_pos(data.pos)
-    entity.rigidbody:set_vel(data.vel)
 end
 
 ---@param data table
@@ -86,12 +94,12 @@ end
 
 function M.on_world_open()
     neu.entities.desync("base:drop")
-    neu.entities.desync("base:falling_block")
+    -- neu.entities.desync("base:falling_block")
     base_util.drop_from_slot = drop_from_slot
     msgs.drop_spawn_success:on(drop_spawn_success)
     msgs.drop_spawn_fail:on(drop_spawn_fail)
     msgs.drop_pick_up:on(drop_pick_up)
-    msgs.drop_stop:on(drop_stop)
+    msgs.drop_stop_xz:on(drop_stop_xz)
     msgs.custom_chat_message:on(custom_chat_message)
     neu.entities.set_handler(
         { "base:player" },
@@ -119,10 +127,13 @@ end
 
 function M.on_entity_despawn(uid)
     local entity = entities.get(uid)
-    local def_name = entity:def_name()
+    -- local def_name = entity:def_name()
     local def_index = entity:def_index()
     if def_index == drop_eid then
-        sync_mapping.unmap_by_client(def_name, uid)
+        local pentity = beim_utils.get_entity(predict_repo.get_by_guid(uid).puid)
+        if pentity then
+            pentity:despawn()
+        end
     end
 end
 
