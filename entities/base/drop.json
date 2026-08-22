@@ -1,0 +1,11 @@
+{
+  "components": [
+    {
+      "name": "beim:drop",
+      "args": {
+        "item": "base:stone.item",
+        "count": 1
+      }
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+---@meta
+
+---@class predict_repo
+--- Регистрирует связь server (suid) -> ghost (guid) с колбэком, вызываемым при появлении predicted
+---@field register_as_ghost fun(suid: int, guid: int,
+---     cb_on_both_registered: fun(suid: int, guid: int, puid: int),
+---     cb_only_ghost_registered: fun(suid: int, guid: int),
+---)
+--- Регистрирует связь server (suid) -> predicted (puid), вызывает колбэк если ghost уже зарегистрирован
+---@field register_as_predicted fun(suid: int, puid: int)
+---@field unregister fun(suid: int) Удаляет все связи по server UID
