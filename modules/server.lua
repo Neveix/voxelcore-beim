@@ -85,13 +85,6 @@ function M.on_world_open()
     require("entities/falling_block")
     msgs.drop_from_slot_attempt:on(drop_from_slot_attempt)
     msgs.drop_attacked:on(drop_attacked)
-    neu.console.set_command("moveitems: -> Move items", {}, function()
-        for _, entity in pairs(entities.get_all()) do
-            if entity and entity:def_index() == drop_eid then
-                entity.rigidbody:set_vel({ 10, 0, 0 })
-            end
-        end
-    end)
 end
 
 ---@param entity voxelcore.class.entity
