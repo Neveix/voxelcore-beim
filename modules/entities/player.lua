@@ -4,7 +4,7 @@ local m = _G["$Multiplayer"]
 local neu = require(string.format("%s:api/%s/api", m.pack_id, m.api_references.Neutron.latest)).server
 local entities_api = neu.entities
 
-entities_api.register("base:player", {
+entities_api.extend("base:player", {
     custom_fields = {
         pid = {
             maximum_deviation = 1,

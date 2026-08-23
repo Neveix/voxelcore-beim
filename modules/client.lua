@@ -116,7 +116,9 @@ function M.on_world_open()
         { "base:player" },
         function(uid, def, dirty)
             local def_name = entities.def_name(def)
-            sync_mapping.map(def_name, dirty.pid, uid)
+            if dirty.pid then
+                sync_mapping.map(def_name, dirty.pid, uid)
+            end
         end)
 end
 

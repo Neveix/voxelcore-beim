@@ -4,7 +4,7 @@ local m = _G["$Multiplayer"]
 local neu = require(string.format("%s:api/%s/api", m.pack_id, m.api_references.Neutron.latest)).server
 local entities_api = neu.entities
 
-entities_api.register("base:drop", {
+entities_api.extend("base:drop", {
     on_client_spawn = function(_, uid)
         local entity = entities.get(uid)
         return { beim__drop = entity.components["beim:drop"].ARGS }
