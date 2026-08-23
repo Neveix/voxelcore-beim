@@ -88,6 +88,17 @@ local function drop_stop_xz(data)
 end
 
 ---@param data table
+local function drop_update_velocity(data)
+    local suid = data.server_drop_uid
+    local pentity = beim_utils.get_entity(predict_repo.get_by_suid(suid).puid)
+    if not pentity then
+        return
+    end
+    local body = pentity.rigidbody
+    body:set_vel(vec3.add(body:get_vel(), data.vel_diff))
+end
+
+---@param data table
 local function custom_chat_message(data)
     console.chat(data.text)
 end
@@ -100,6 +111,7 @@ function M.on_world_open()
     msgs.drop_spawn_fail:on(drop_spawn_fail)
     msgs.drop_pick_up:on(drop_pick_up)
     msgs.drop_stop_xz:on(drop_stop_xz)
+    msgs.drop_update_velocity:on(drop_update_velocity)
     msgs.custom_chat_message:on(custom_chat_message)
     neu.entities.set_handler(
         { "base:player" },

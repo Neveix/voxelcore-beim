@@ -35,18 +35,43 @@ entities_api.register("base:drop", {
                 end
                 return saved.dropitem
             end
-        }
-    },
-    standard_fields = {
+        },
         tsf_pos = {
             maximum_deviation = 0.15,
             evaluate_deviation = function(_, cur_val, client_val)
                 if client_val == nil then
-                    return 0
+                    return math.huge
                 end
                 return vec3.length(vec3.sub(cur_val, client_val))
             end,
+            provider = function(uid)
+                local entity = entities.get(uid)
+                return entity.transform:get_pos()
+            end
         },
+        -- utc_time = {
+        --     maximum_deviation = 0.01,
+        --     evaluate_deviation = function(_, cur_val, client_val)
+        --         if client_val == nil then
+        --             return math.huge
+        --         end
+        --         return math.abs(cur_val - client_val)
+        --     end,
+        --     provider = function(uid)
+        --         return time.precise_utc_time()
+        --     end
+        -- },
+    },
+    standard_fields = {
+        -- tsf_pos = {
+        --     maximum_deviation = 0.15,
+        --     evaluate_deviation = function(_, cur_val, client_val)
+        --         if client_val == nil then
+        --             return 0
+        --         end
+        --         return vec3.length(vec3.sub(cur_val, client_val))
+        --     end,
+        -- },
         -- tsf_rot = {
         --     maximum_deviation = 1,
         --     evaluate_deviation = entities_api.eval.Never,

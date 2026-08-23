@@ -47,6 +47,8 @@ local function drop_from_slot_attempt(client, data)
     entity.skeleton:set_matrix(0, data.rot)
     entity.rigidbody:set_vel(data.vel)
 
+    beim_drop.wrap_body_set_vel()
+
     msgs.drop_spawn_success:tell(client, {
         client_drop_uid = data.client_drop_uid,
         server_drop_uid = entity:get_uid(),

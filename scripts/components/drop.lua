@@ -14,6 +14,7 @@ local def_name = entity:def_name()
 
 body_og_set_vel = body.set_vel
 
+last_tsf_pos_update = time.precise_utc_time()
 local inair = true
 local SCALE = 0.3
 local scale = { 1, 1, 1 }
@@ -57,16 +58,21 @@ local function apply_args()
     SAVED_DATA.timer = ARGS.pickup_delay or SAVED_DATA.timer or 0
 end
 
+function wrap_body_set_vel()
+    body.set_vel = function(body_, vel)
+        local old_vel = body:get_vel()
+        msgs.drop_update_velocity:echo({
+            server_drop_uid = entity:get_uid(),
+            vel_diff = vec3.sub(vel, old_vel),
+        })
+        body_og_set_vel(body_, vel)
+    end
+end
+
 function on_spawn()
     apply_args()
 
-    if server then
-        -- body.set_vel = function(body, vel)
-        --     msgs.drop_update_velocity:echo({
-        --
-        --     })
-        -- end
-    else
+    if not server then
         update_model()
     end
 end
@@ -255,11 +261,21 @@ local function ghost_check_difference_with_predicted()
     end
     local pos = tsf:get_pos()
     local ppos = pentity.transform:get_pos()
-    if vec2.distance({ pos[1], pos[3] }, { ppos[1], ppos[3] }) > 2 then
-        local vel = body:get_vel()
+    local vel = body:get_vel()
+    -- local pvel = pentity.rigidbody:get_vel()
+    local pos_diff = vec2.distance({ pos[1], pos[3] }, { ppos[1], ppos[3] })
+
+    local time_diff = time.precise_utc_time() - last_tsf_pos_update
+    local norm_td = 1 + time_diff / 0.01
+
+    local vel_diff = vec2.distance({ vel[1], vel[3] }, { 0, 0 })
+    local norm_vd = 1 + vel_diff / 1
+    if pos_diff > 2 * norm_td * norm_vd then
         pentity.transform:set_pos(pos)
         pentity.rigidbody:set_vel(vel)
-        console.chat("update predicted pos")
+        console.chat(string.format("update predicted pos, pos_diff=%s, norm_td=%s, norm_vd=%s", pos_diff,
+            norm_td,
+            norm_vd))
     end
 end
 
@@ -312,7 +328,6 @@ function on_attacked()
         send_drop_attacked(puid)
     else
         predict_repo.add_listener_by_uid(puid, "suid_added", function()
-            console.chat("suid added")
             send_drop_attacked(puid)
             predict_repo.remove_listener_of_uid(puid, "suid_added")
         end)
@@ -345,7 +360,8 @@ function on_custom_field_update(field, value)
     elseif field == "dropitem" then
         SAVED_DATA.dropitem = value
         update_model()
-    elseif field == "start_pos" then
-        tsf:set_pos(value.pos)
+    elseif field == "tsf_pos" then
+        tsf:set_pos(value)
+        last_tsf_pos_update = time.precise_utc_time()
     end
 end

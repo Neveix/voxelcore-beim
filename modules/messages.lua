@@ -55,7 +55,7 @@ local M = {
 
     drop_update_velocity = neu.messages.new("beim", "drop_update_velocity", {
         server_drop_uid = "int64",
-        vel = "Vec3<float64>",
+        vel_diff = "Vec3<float64>",
     })
 }
 
