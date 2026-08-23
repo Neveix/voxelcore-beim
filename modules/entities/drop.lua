@@ -46,7 +46,13 @@ entities_api.register("base:drop", {
             end,
             provider = function(uid)
                 local entity = entities.get(uid)
-                return entity.transform:get_pos()
+                local pos = entity.transform:get_pos()
+                return {
+                    pos[1],
+                    pos[2],
+                    pos[3],
+                    utc = time.precise_utc_time(),
+                }
             end
         },
         -- utc_time = {

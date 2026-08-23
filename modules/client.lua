@@ -74,27 +74,26 @@ end
 ---@param data table
 local function drop_stop_xz(data)
     local suid = data.server_drop_uid
-    local pentity = beim_utils.get_entity(predict_repo.get_by_suid(suid).puid)
-    if not pentity then
+    local gentity = beim_utils.get_entity(predict_repo.get_by_suid(suid).guid)
+    if not gentity then
         return
     end
-    local tsf = pentity.transform
-    local pos = tsf:get_pos()
+    local pos = gentity.transform:get_pos()
     if vec2.distance({ pos[1], pos[3] }, data.pos) > 0.5 then
         pos[1] = data.pos[1]
         pos[3] = data.pos[2]
-        pentity.transform:set_pos(pos)
+        gentity.transform:set_pos(pos)
     end
 end
 
 ---@param data table
 local function drop_update_velocity(data)
     local suid = data.server_drop_uid
-    local pentity = beim_utils.get_entity(predict_repo.get_by_suid(suid).puid)
-    if not pentity then
+    local gentity = beim_utils.get_entity(predict_repo.get_by_suid(suid).guid)
+    if not gentity then
         return
     end
-    local body = pentity.rigidbody
+    local body = gentity.rigidbody
     body:set_vel(vec3.add(body:get_vel(), data.vel_diff))
 end
 
