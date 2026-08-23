@@ -2,6 +2,8 @@
 local sync_mapping = require("sync_mapping")
 ---@type predict_repo
 local predict_repo = require("predict_repo")
+---@type beim.utils
+local beim_utils = require("beim:utils")
 
 local tsf = entity.transform
 local body = entity.rigidbody
@@ -10,6 +12,9 @@ local rig = entity.skeleton
 local def_index = entity:def_index()
 local def_name = entity:def_name()
 
+body_og_set_vel = body.set_vel
+
+last_tsf_pos_update = time.precise_utc_time()
 local inair = true
 local SCALE = 0.3
 local scale = { 1, 1, 1 }
@@ -19,6 +24,7 @@ local rotation = mat4.rotate({
 local server = not vc.is_client()
 local pick_up_target = nil
 local inside_pick_up_sensor = {}
+is_ghost = false
 
 ---@type beim.server.messages|beim.client.messages
 local msgs
@@ -52,6 +58,17 @@ local function apply_args()
     SAVED_DATA.timer = ARGS.pickup_delay or SAVED_DATA.timer or 0
 end
 
+function wrap_body_set_vel()
+    body.set_vel = function(body_, vel)
+        local old_vel = body:get_vel()
+        msgs.drop_update_velocity:echo({
+            server_drop_uid = entity:get_uid(),
+            vel_diff = vec3.sub(vel, old_vel),
+        })
+        body_og_set_vel(body_, vel)
+    end
+end
+
 function on_spawn()
     apply_args()
 
@@ -60,11 +77,11 @@ function on_spawn()
     end
 end
 
-local function on_stopped()
-    msgs.drop_stop:echo({
+local function on_stopped_xz()
+    local pos = tsf:get_pos()
+    msgs.drop_stop_xz:echo({
         server_drop_uid = entity:get_uid(),
-        pos = tsf:get_pos(),
-        vel = body:get_vel(),
+        pos = { pos[1], pos[3] },
     })
 end
 
@@ -78,9 +95,10 @@ local function check_stopping()
     end
     if vec3.length(vec3.sub(pos, stopped_last_pos)) < 0.001 then
         if not stopped_already_sent then
-            local speed = vec3.length(body:get_vel())
+            local vel = body:get_vel()
+            local speed = vec2.length({ vel[1], vel[3] })
             if speed < 0.1 then
-                on_stopped()
+                on_stopped_xz()
                 stopped_already_sent = true
             end
         end
@@ -232,6 +250,35 @@ local function animate_picking_up()
     end
 end
 
+local function ghost_check_difference_with_predicted()
+    if not is_ghost or server then
+        return
+    end
+    local guid = entity:get_uid()
+    local pentity = beim_utils.get_entity(predict_repo.get_by_guid(guid).puid)
+    if not pentity then
+        return
+    end
+    local pos = tsf:get_pos()
+    local ppos = pentity.transform:get_pos()
+    local vel = body:get_vel()
+    -- local pvel = pentity.rigidbody:get_vel()
+    local pos_diff = vec2.distance({ pos[1], pos[3] }, { ppos[1], ppos[3] })
+
+    local time_diff = time.precise_utc_time() - last_tsf_pos_update
+    local norm_td = 1 + time_diff / 0.01
+
+    local vel_diff = vec2.distance({ vel[1], vel[3] }, { 0, 0 })
+    local norm_vd = 1 + vel_diff / 1
+    if pos_diff > 2 * norm_td * norm_vd then
+        pentity.transform:set_pos(pos)
+        pentity.rigidbody:set_vel(vel)
+        console.chat(string.format("update predicted pos, pos_diff=%s, norm_td=%s, norm_vd=%s", pos_diff,
+            norm_td,
+            norm_vd))
+    end
+end
+
 function on_update(tps)
     if server then
         SAVED_DATA.timer = SAVED_DATA.timer - 1.0 / tps
@@ -244,6 +291,7 @@ function on_update(tps)
         check_stopping()
         return
     end
+    ghost_check_difference_with_predicted()
     animate_picking_up()
 end
 
@@ -253,23 +301,47 @@ function react_to_attack()
     body:set_vel(vel)
 end
 
-function on_attacked()
-    if not server then
-        react_to_attack()
-        ---@type beim.client.messages
-        ---@diagnostic disable-next-line
-        local msgs = msgs
-        local suid = sync_mapping.get_server_uid(def_name, entity:get_uid())
+local function send_drop_attacked(puid)
+    local suid = predict_repo.get_by_puid(puid).suid
+    ---@type beim.client.messages
+    ---@diagnostic disable-next-line
+    local msgs = msgs
+    if suid then
+        console.chat("drop attacked sent")
         msgs.drop_attacked:send({ server_drop_uid = suid })
     end
 end
 
-local already_deleted_client_prediction = false
+function on_attacked()
+    if server or is_ghost then
+        return
+    end
+    react_to_attack()
+    local puid = entity:get_uid()
+    local predict_bindings = predict_repo.get_by_puid(puid)
+    local gentity = beim_utils.get_entity(predict_bindings.guid)
+    if gentity then
+        local beim_drop = gentity:require_component("beim:drop")
+        beim_drop.react_to_attack()
+    end
+    if predict_bindings.suid then
+        send_drop_attacked(puid)
+    else
+        predict_repo.add_listener_by_uid(puid, "suid_added", function()
+            send_drop_attacked(puid)
+            predict_repo.remove_listener_of_uid(puid, "suid_added")
+        end)
+    end
+end
+
+local already_handled_on_ghost_spawn = false
 function on_custom_field_update(field, value)
-    if not already_deleted_client_prediction and field == "on_ghost_spawn" then
-        already_deleted_client_prediction = true
+    if not already_handled_on_ghost_spawn and field == "on_ghost_spawn" then
+        is_ghost = true
+        already_handled_on_ghost_spawn = true
         local suid = value.uid
         local guid = entity:get_uid()
+        sync_mapping.map(def_name, suid, guid)
         predict_repo.register_as_ghost(suid, guid, function(_, _, puid)
             local pentity = entities.get(puid)
             if not pentity then
@@ -278,19 +350,18 @@ function on_custom_field_update(field, value)
             tsf:set_pos(pentity.transform:get_pos())
             body:set_vel(pentity.rigidbody:get_vel())
             body:set_gravity_scale(pentity.rigidbody:get_gravity_scale())
-            pentity:despawn()
-            sync_mapping.map(def_name, suid, guid)
+            rig:set_visible(nil, false)
         end, function()
             tsf:set_pos(value.pos)
             body:set_vel(value.vel)
-            sync_mapping.map(def_name, suid, guid)
         end)
         body:set_gravity_scale(1)
         body:set_body_type("dynamic")
     elseif field == "dropitem" then
         SAVED_DATA.dropitem = value
         update_model()
-    elseif field == "start_pos" then
-        tsf:set_pos(value.pos)
+    elseif field == "tsf_pos" then
+        tsf:set_pos(value)
+        last_tsf_pos_update = time.precise_utc_time()
     end
 end

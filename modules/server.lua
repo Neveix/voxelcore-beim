@@ -42,10 +42,12 @@ local function drop_from_slot_attempt(client, data)
     end
     local beim_drop = entity:require_component("beim:drop")
 
-    beim_drop.SAVED_DATA.timer = 0.5
+    beim_drop.SAVED_DATA.timer = 0.8
     entity.transform:set_pos(data.pos)
     entity.skeleton:set_matrix(0, data.rot)
     entity.rigidbody:set_vel(data.vel)
+
+    beim_drop.wrap_body_set_vel()
 
     msgs.drop_spawn_success:tell(client, {
         client_drop_uid = data.client_drop_uid,
@@ -71,6 +73,9 @@ local function drop_attacked(_, data)
     end
     local beim_drop = entity:require_component("beim:drop")
     beim_drop.react_to_attack()
+    msgs.custom_chat_message:echo({
+        text = "reacted to attack " .. tostring(entity.transform:get_pos()[2]),
+    })
 end
 
 function M.on_world_open()
@@ -79,6 +84,13 @@ function M.on_world_open()
     require("entities/falling_block")
     msgs.drop_from_slot_attempt:on(drop_from_slot_attempt)
     msgs.drop_attacked:on(drop_attacked)
+    neu.console.set_command("moveitems: -> Move items", {}, function()
+        for _, entity in pairs(entities.get_all()) do
+            if entity and entity:def_index() == drop_eid then
+                entity.rigidbody:set_vel({ 10, 0, 0 })
+            end
+        end
+    end)
 end
 
 ---@param entity voxelcore.class.entity

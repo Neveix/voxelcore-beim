@@ -40,10 +40,9 @@ local M = {
         dropitem = "bytearray",
     }),
 
-    drop_stop = neu.messages.new("beim", "drop_stop", {
+    drop_stop_xz = neu.messages.new("beim", "drop_stop_xz", {
         server_drop_uid = "int64",
-        pos = "Vec3<float64>",
-        vel = "Vec3<float64>",
+        pos = "Vec2<float64>",
     }),
 
     custom_chat_message = neu.messages.new("beim", "custom_chat_message", {
@@ -52,6 +51,11 @@ local M = {
 
     drop_attacked = neu.messages.new("beim", "drop_attacked", {
         server_drop_uid = "int64",
+    }),
+
+    drop_update_velocity = neu.messages.new("beim", "drop_update_velocity", {
+        server_drop_uid = "int64",
+        vel_diff = "Vec3<float64>",
     })
 }
 
