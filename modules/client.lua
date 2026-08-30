@@ -7,13 +7,15 @@ local beim_utils = require("beim:utils")
 ---@type beim.client.messages
 local msgs = require("beim:messages")
 local base_util = require("base:util")
----@type sync_mapping
+---@type beim.sync_mapping
 local sync_mapping = require("sync_mapping")
----@type predict_repo
+---@type beim.predict_repo
 local predict_repo = require("predict_repo")
 
 local drop_def_name = "base:drop"
 local drop_eid = entities.def_index(drop_def_name)
+local player_def_name = "base:player"
+local player_eid = entities.def_index(player_def_name)
 
 local og_drop_from_slot = base_util.drop_from_slot
 
@@ -23,7 +25,6 @@ local M = {}
 local function drop_spawn_success(data)
     local puid = data.client_drop_uid
     local suid = data.server_drop_uid
-    sync_mapping.map(drop_def_name, suid, puid)
     predict_repo.register_as_predicted(suid, puid)
 end
 
@@ -104,7 +105,6 @@ end
 
 function M.on_world_open()
     neu.entities.desync("base:drop")
-    -- neu.entities.desync("base:falling_block")
     base_util.drop_from_slot = drop_from_slot
     msgs.drop_spawn_success:on(drop_spawn_success)
     msgs.drop_spawn_fail:on(drop_spawn_fail)

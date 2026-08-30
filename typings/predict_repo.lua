@@ -1,11 +1,11 @@
 ---@meta
 
----@class predict_bindings
+---@class beim.predict_bindings
 ---@field suid? int server uid
 ---@field guid? int client ghost (neutron-synchronised) uid
 ---@field puid? int client predicted (desync)
 
----@class predict_repo
+---@class beim.predict_repo
 --- Регистрирует связь server (suid) -> ghost (guid) с колбэком, вызываемым при появлении predicted
 ---@field register_as_ghost fun(suid: int, guid: int,
 ---     cb_on_both_registered: fun(suid: int, guid: int, puid: int),
@@ -13,9 +13,9 @@
 ---)
 --- Регистрирует связь server (suid) -> predicted (puid), вызывает колбэк если ghost уже зарегистрирован
 ---@field register_as_predicted fun(suid: int, puid: int)
----@field get_by_suid fun(suid: int): predict_bindings
----@field get_by_guid fun(guid: int): predict_bindings
----@field get_by_puid fun(puid: int): predict_bindings
+---@field get_by_suid fun(suid: int): beim.predict_bindings
+---@field get_by_guid fun(guid: int): beim.predict_bindings
+---@field get_by_puid fun(puid: int): beim.predict_bindings
 ---@field add_listener_by_uid fun(uid: int, event: "suid_added"|"guid_added"|"puid_added", callback: fun(uid: int))
 ---@field remove_listeners_of_uid fun(uid: int)
 ---@field remove_listener_of_uid fun(uid: int, event: str)

@@ -1,4 +1,4 @@
----@type sync_mapping
+---@type beim.sync_mapping
 ---@diagnostic disable-next-line
 local M = {}
 

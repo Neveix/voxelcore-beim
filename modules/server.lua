@@ -14,10 +14,6 @@ local player_entity_id = entities.def_index("base:player")
 
 local M = {}
 
-function M.on_content_loaded()
-
-end
-
 ---@param client neutron.class.client
 ---@param data table
 local function drop_from_slot_attempt(client, data)
@@ -74,9 +70,6 @@ local function drop_attacked(cl, data)
     end
     local beim_drop = entity:require_component("beim:drop")
     beim_drop.react_to_attack(cl)
-    -- msgs.custom_chat_message:echo({
-    --     text = "reacted to attack " .. tostring(entity.transform:get_pos()[2]),
-    -- })
 end
 
 function M.on_world_open()

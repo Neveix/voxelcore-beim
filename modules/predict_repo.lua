@@ -1,4 +1,4 @@
----@type predict_repo
+---@type beim.predict_repo
 ---@diagnostic disable-next-line
 local M = {}
 

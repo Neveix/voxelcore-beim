@@ -1,6 +1,6 @@
----@type sync_mapping
+---@type beim.sync_mapping
 local sync_mapping = require("sync_mapping")
----@type predict_repo
+---@type beim.predict_repo
 local predict_repo = require("predict_repo")
 ---@type beim.utils
 local beim_utils = require("beim:utils")
@@ -10,7 +10,6 @@ local body = entity.rigidbody
 local rig = entity.skeleton
 
 local def_index = entity:def_index()
-local def_name = entity:def_name()
 
 body_og_set_vel = body.set_vel
 
@@ -358,6 +357,16 @@ function on_attacked()
     end
 end
 
+function on_despawn()
+    if server or not is_ghost then
+        return
+    end
+    local suid = predict_repo.get_by_guid(entity:get_uid()).suid
+    if suid then
+        predict_repo.unregister(suid)
+    end
+end
+
 local already_handled_on_ghost_spawn = false
 function on_custom_field_update(field, value)
     if not already_handled_on_ghost_spawn and field == "on_ghost_spawn" then
@@ -365,7 +374,6 @@ function on_custom_field_update(field, value)
         already_handled_on_ghost_spawn = true
         local suid = value.uid
         local guid = entity:get_uid()
-        sync_mapping.map(def_name, suid, guid)
         predict_repo.register_as_ghost(suid, guid, function(_, _, puid)
             local pentity = entities.get(puid)
             if not pentity then
@@ -374,7 +382,6 @@ function on_custom_field_update(field, value)
             tsf:set_pos(pentity.transform:get_pos())
             body:set_vel(pentity.rigidbody:get_vel())
             body:set_gravity_scale(pentity.rigidbody:get_gravity_scale())
-            -- rig:set_visible(nil, false)
             pentity:despawn()
         end, function()
             tsf:set_pos(value.pos)
