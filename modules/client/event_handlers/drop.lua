@@ -1,21 +1,9 @@
----@type neutron.struct.MultiplayerData
-local m = _G["$Multiplayer"]
----@type neutron.client
-local neu = require(string.format("%s:api/%s/api", m.pack_id, m.api_references.Neutron.latest)).client
----@type beim.utils
-local beim_utils = require("beim:utils")
----@type beim.client.messages
-local msgs = require("beim:messages")
+local utils = require("tools/utils")
+local neu = utils.get_neutron_client()
+local msgs = utils.get_messages_client()
 local base_util = require("base:util")
----@type beim.sync_mapping
-local sync_mapping = require("sync_mapping")
 ---@type beim.predict_repo
-local predict_repo = require("predict_repo")
-
-local drop_def_name = "base:drop"
-local drop_eid = entities.def_index(drop_def_name)
-local player_def_name = "base:player"
-local player_eid = entities.def_index(player_def_name)
+local predict_repo = require("tools/predict_repo")
 
 local og_drop_from_slot = base_util.drop_from_slot
 
@@ -40,7 +28,7 @@ end
 ---@param data table
 local function drop_pick_up(data)
     local suid = data.server_drop_uid
-    local pentity = beim_utils.get_entity(predict_repo.get_by_suid(suid).puid)
+    local pentity = utils.get_entity(predict_repo.get_by_suid(suid).puid)
     if pentity then
         pentity:despawn()
     end
@@ -55,6 +43,7 @@ local function drop_pick_up(data)
 end
 
 local function drop_from_slot(pid, invid, slot, mode, dir_shift)
+    print("drop from slot called")
     ---@type voxelcore.class.entity?
     local entity, err = og_drop_from_slot(pid, invid, slot, mode, dir_shift)
     if entity == nil then
@@ -75,7 +64,7 @@ end
 ---@param data table
 local function drop_stop_xz(data)
     local suid = data.server_drop_uid
-    local gentity = beim_utils.get_entity(predict_repo.get_by_suid(suid).guid)
+    local gentity = utils.get_entity(predict_repo.get_by_suid(suid).guid)
     if not gentity then
         return
     end
@@ -90,17 +79,12 @@ end
 ---@param data table
 local function drop_update_velocity(data)
     local suid = data.server_drop_uid
-    local gentity = beim_utils.get_entity(predict_repo.get_by_suid(suid).guid)
+    local gentity = utils.get_entity(predict_repo.get_by_suid(suid).guid)
     if not gentity then
         return
     end
     local body = gentity.rigidbody
     body:set_vel(vec3.add(body:get_vel(), data.vel_diff))
-end
-
----@param data table
-local function custom_chat_message(data)
-    console.chat(data.text)
 end
 
 function M.on_world_open()
@@ -111,19 +95,10 @@ function M.on_world_open()
     msgs.drop_pick_up:on(drop_pick_up)
     msgs.drop_stop_xz:on(drop_stop_xz)
     msgs.drop_update_velocity:on(drop_update_velocity)
-    msgs.custom_chat_message:on(custom_chat_message)
-    neu.entities.set_handler(
-        { "base:player" },
-        function(uid, def, dirty)
-            local def_name = entities.def_name(def)
-            if dirty.pid then
-                sync_mapping.map(def_name, dirty.pid, uid)
-            end
-        end)
 end
 
----@param entity voxelcore.class.entity
-function M.on_drop_spawned(entity)
+function M.on_entity_spawn(uid)
+    local entity = entities.get(uid)
     entity:set_enabled("base:drop", false)
     local base_drop = entity:require_component("base:drop")
     local beim_drop = entity:require_component("beim:drop")
@@ -131,22 +106,10 @@ function M.on_drop_spawned(entity)
     beim_drop.on_spawn()
 end
 
-function M.on_entity_spawn(uid)
-    local entity = entities.get(uid)
-    if entity and entity:def_index() == drop_eid then
-        M.on_drop_spawned(entity)
-    end
-end
-
 function M.on_entity_despawn(uid)
-    local entity = entities.get(uid)
-    -- local def_name = entity:def_name()
-    local def_index = entity:def_index()
-    if def_index == drop_eid then
-        local pentity = beim_utils.get_entity(predict_repo.get_by_guid(uid).puid)
-        if pentity then
-            pentity:despawn()
-        end
+    local pentity = utils.get_entity(predict_repo.get_by_guid(uid).puid)
+    if pentity then
+        pentity:despawn()
     end
 end
 

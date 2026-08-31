@@ -1,9 +1,9 @@
 ---@type beim.sync_mapping
-local sync_mapping = require("sync_mapping")
+local sync_mapping = require("tools/sync_mapping")
 ---@type beim.predict_repo
-local predict_repo = require("predict_repo")
+local predict_repo = require("tools/predict_repo")
 ---@type beim.utils
-local beim_utils = require("beim:utils")
+local utils = require("tools/utils")
 
 local tsf = entity.transform
 local body = entity.rigidbody
@@ -25,15 +25,6 @@ local server = not vc.is_client()
 local pick_up_target = nil
 local inside_pick_up_sensor = {}
 is_ghost = false
-
----@type beim.server.messages|beim.client.messages
-local msgs
-
-if server then
-    msgs = require("messages")
-else
-    msgs = require("messages")
-end
 
 local function update_model()
     local matrix = mat4.idt()
@@ -59,6 +50,7 @@ local function apply_args()
 end
 
 function wrap_body_set_vel()
+    local msgs = utils.get_messages_server()
     ---@diagnostic disable-next-line
     body.set_vel = function(body_, vel, omit_clients)
         local old_vel = body:get_vel()
@@ -89,6 +81,7 @@ function on_spawn()
 end
 
 local function on_stopped_xz()
+    local msgs = utils.get_messages_server()
     local pos = tsf:get_pos()
     msgs.drop_stop_xz:echo({
         server_drop_uid = entity:get_uid(),
@@ -176,10 +169,8 @@ function mark_picking_up(pid)
 end
 
 local function perform_pick_up(pid)
-    ---@type neutron.struct.MultiplayerData
-    local m = _G["$Multiplayer"]
-    ---@type neutron.server
-    local neu = require(string.format("%s:api/%s/api", m.pack_id, m.api_references.Neutron.latest)).server
+    local msgs = utils.get_messages_server()
+    local neu = utils.get_neutron_server()
     msgs.drop_pick_up:echo({
         server_drop_uid = entity:get_uid(),
         pid = pid,
@@ -265,13 +256,7 @@ local function ghost_check_sync_pos_difference()
     if not is_ghost or server then
         return
     end
-    -- local guid = entity:get_uid()
-    -- local pentity = beim_utils.get_entity(predict_repo.get_by_guid(guid).puid)
-    -- if not pentity then
-    --     return
-    -- end
     local pos = tsf:get_pos()
-    -- local ppos = pentity.transform:get_pos()
     local sync_pos = sync_tsf_pos
     local vel = body:get_vel()
     local pos_diff = vec2.distance({ pos[1], pos[3] }, { sync_pos[1], sync_pos[3] })
@@ -283,10 +268,6 @@ local function ghost_check_sync_pos_difference()
     local norm_speed = 1 + speed / 0.25
     if pos_diff > norm_td * norm_speed then
         entity.transform:set_pos(sync_pos)
-        -- entity.rigidbody:set_vel(vel)
-        -- console.chat(string.format("update pos, pos_diff=%s, norm_td=%s, norm_speed=%s", pos_diff,
-        --     norm_td,
-        --     norm_speed))
     end
 end
 
@@ -319,9 +300,7 @@ function react_to_attack(omit_client)
 end
 
 local function send_drop_attacked(suid)
-    ---@type beim.client.messages
-    ---@diagnostic disable-next-line
-    local msgs = msgs
+    local msgs = utils.get_messages_client()
     if suid then
         msgs.drop_attacked:send({ server_drop_uid = suid })
     end
@@ -339,7 +318,7 @@ function on_attacked()
     else
         local puid = entity:get_uid()
         local predict_bindings = predict_repo.get_by_puid(puid)
-        local gentity = beim_utils.get_entity(predict_bindings.guid)
+        local gentity = utils.get_entity(predict_bindings.guid)
         if gentity then
             local beim_drop = gentity:require_component("beim:drop")
             beim_drop.react_to_attack()
@@ -398,8 +377,6 @@ function on_custom_field_update(field, value)
             value[2],
             value[3],
         }
-        -- console.chat(string.format("update sync tsf pos, time diff = %s, sync_time=%s, prec_utctime=%s",
-        --     time.precise_utc_time() - value.utc, value.utc, time.precise_utc_time()))
         last_tsf_pos_update = value.utc
     end
 end

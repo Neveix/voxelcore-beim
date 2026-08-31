@@ -1,7 +1,7 @@
 {
   "id": "beim",
   "title": "Base Entities IMproved",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "creator": "Neveix, Xertis",
-  "description": "Пак добавляет нормальное взаимодействие с предметами из base пака для Neutron"
+  "description": "Улучшенный Base Entities"
 }

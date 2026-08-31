@@ -1,13 +1,6 @@
-local m = _G["$Multiplayer"]
-local PACK_ID = "beim"
-
 local function register_splitted_function(name)
     return function(...)
-        local side = "client"
-        if m.side == "server" then
-            side = "server"
-        end
-        local f = require(PACK_ID .. ":" .. side)[name]
+        local f = require("shared")[name]
         if f then
             f(...)
         end
