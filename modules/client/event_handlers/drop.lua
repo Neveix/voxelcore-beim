@@ -43,7 +43,6 @@ local function drop_pick_up(data)
 end
 
 local function drop_from_slot(pid, invid, slot, mode, dir_shift)
-    print("drop from slot called")
     ---@type voxelcore.class.entity?
     local entity, err = og_drop_from_slot(pid, invid, slot, mode, dir_shift)
     if entity == nil then
